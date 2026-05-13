@@ -18,8 +18,18 @@ body {
   overflow: hidden;
 }
 
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  z-index: 0;
+}
+
 #game-wrapper {
   position: relative;
+  z-index: 1;
   padding: 18px;
   background: linear-gradient(135deg, #6b3a1f, #8b5a2b, #5a2d0c, #7a4a1e, #6b3a1f);
   border-radius: 8px;
@@ -45,16 +55,104 @@ body {
   overflow: hidden;
 }
 
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.2);
-  pointer-events: none;
-  z-index: 0;
+/* ── Torches ── */
+.torch {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  z-index: 2;
 }
 
-#game-wrapper {
+.torch-left  { left: -145px; }
+.torch-right { right: -145px; }
+
+.torch-bracket {
+  width: 28px;
+  height: 80px;
+  background: linear-gradient(180deg, #8a6a3a, #5a3a10);
+  border-radius: 3px 3px 6px 6px;
+  border: 1px solid #3a1a05;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.6);
   position: relative;
-  z-index: 1;
+}
+
+.torch-bracket::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 8px;
+  background: #5a3a10;
+  border-radius: 0 0 4px 4px;
+}
+
+.torch-glow {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,160,20,0.6) 0%, transparent 70%);
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: flicker 1.5s infinite alternate;
+}
+
+.flame-wrap {
+  position: relative;
+  width: 24px;
+  height: 32px;
+  margin-bottom: -4px;
+}
+
+.flame {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 41px;
+  background: linear-gradient(180deg, #fff5a0 0%, #ffaa00 40%, #ff4400 100%);
+  border-radius: 50% 50% 30% 30% / 60% 60% 40% 40%;
+  animation: flicker 0.4s infinite alternate;
+  transform-origin: bottom center;
+}
+
+.flame-inner {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 19px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff5a0 60%, #ffcc00 100%);
+  border-radius: 50% 50% 30% 30% / 60% 60% 40% 40%;
+  animation: flicker-inner 0.4s infinite alternate;
+  transform-origin: bottom center;
+}
+
+@keyframes flicker {
+  0%   { transform: translateX(-50%) scaleX(1)    scaleY(1)    rotate(-2deg); }
+  25%  { transform: translateX(-50%) scaleX(0.88) scaleY(1.06) rotate(2deg);  }
+  50%  { transform: translateX(-50%) scaleX(1.08) scaleY(0.95) rotate(-1deg); }
+  75%  { transform: translateX(-50%) scaleX(0.92) scaleY(1.08) rotate(3deg);  }
+  100% { transform: translateX(-50%) scaleX(1.04) scaleY(0.97) rotate(-2deg); }
+}
+
+@keyframes flicker-inner {
+  0%   { transform: translateX(-50%) scaleX(1)    scaleY(1)    rotate(1deg);  }
+  33%  { transform: translateX(-50%) scaleX(0.85) scaleY(1.1)  rotate(-2deg); }
+  66%  { transform: translateX(-50%) scaleX(1.1)  scaleY(0.92) rotate(2deg);  }
+  100% { transform: translateX(-50%) scaleX(0.95) scaleY(1.05) rotate(-1deg); }
+}
+
+@keyframes glow-pulse {
+  from { opacity: 0.6; transform: translateX(-50%) scale(1);    }
+  to   { opacity: 1;   transform: translateX(-50%) scale(1.25); }
 }
