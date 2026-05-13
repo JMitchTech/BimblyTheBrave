@@ -17,16 +17,6 @@ export default class TitleScene extends Phaser.Scene {
     const bg = this.add.image(W / 2, H / 2, 'background');
     bg.setDisplaySize(W, H);
 
-    // Dark overlay so text pops
-    const overlay = this.add.graphics();
-    overlay.fillStyle(0x000000, 0.35);
-    overlay.fillRect(0, 0, W, H);
-
-    // Bottom vignette to ground the text
-    const vignette = this.add.graphics();
-    vignette.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.4, 0.4);
-    vignette.fillRect(0, H * 0.45, W, H * 0.55);
-
     // Title
     this.add.text(W / 2, H * 0.30, 'Bimbly the Brave', {
       fontSize: '74px',
