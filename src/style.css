@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&display=swap');
+
 * {
   margin: 0;
   padding: 0;
@@ -5,7 +7,10 @@
 }
 
 body {
-  background-color: #000;
+  background-color: #1a0f05;
+  background-image: url('/assets/ui/stone-wall.png');
+  background-repeat: repeat;
+  background-size: 1000px 1000px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -13,6 +18,43 @@ body {
   overflow: hidden;
 }
 
+#game-wrapper {
+  position: relative;
+  padding: 18px;
+  background: linear-gradient(135deg, #6b3a1f, #8b5a2b, #5a2d0c, #7a4a1e, #6b3a1f);
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 3px #3a1a05,
+    0 0 0 5px #c8860a,
+    0 0 0 8px #3a1a05,
+    0 8px 40px rgba(0,0,0,0.8);
+}
+
+#game-wrapper::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 2px solid rgba(200, 134, 10, 0.4);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
 #game {
   display: block;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  z-index: 0;
+}
+
+#game-wrapper {
+  position: relative;
+  z-index: 1;
 }
