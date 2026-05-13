@@ -1,0 +1,18 @@
+{
+  "name": "bimblythebrave",
+  "version": "1.0.0",
+  "description": "Bimbly the Brave - A 2D Adventure RPG by Wizardwerks Games",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "phaser": "^3.88.2"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}
