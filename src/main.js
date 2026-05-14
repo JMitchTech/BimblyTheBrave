@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import TitleScene from './scenes/TitleScene.js';
+import DifficultyScene from './scenes/DifficultyScene.js';
 import LoadingScene from './scenes/LoadingScene.js';
 import GameScene from './scenes/GameScene.js';
 
@@ -9,6 +10,8 @@ const config = {
   height: 540,
   backgroundColor: '#000000',
   parent: 'game',
+  pixelArt: true,
+  roundPixels: true,
   physics: {
     default: 'arcade',
     arcade: {
@@ -16,7 +19,7 @@ const config = {
       debug: false
     }
   },
-  scene: [TitleScene, LoadingScene, GameScene]
+  scene: [TitleScene, DifficultyScene, LoadingScene, GameScene]
 };
 
 const game = new Phaser.Game(config);

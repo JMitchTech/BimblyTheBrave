@@ -1,3 +1,4 @@
+import { getDifficulty } from '../data/difficulty.js';
 import Phaser from 'phaser';
 
 export default class GameScene extends Phaser.Scene {
@@ -36,15 +37,6 @@ export default class GameScene extends Phaser.Scene {
     this.add.rectangle(W / 2, H - 30, W, 60, 0x3a2a1a);
     this.add.rectangle(W / 2, H - 58, W, 4, 0x5a4a2a);
 
-    // Torch glows
-    const glowL = this.add.graphics();
-    glowL.fillStyle(0xff8800, 0.06);
-    for (let r = 160; r > 0; r -= 20) glowL.fillCircle(80, H * 0.4, r);
-
-    const glowR = this.add.graphics();
-    glowR.fillStyle(0xff8800, 0.06);
-    for (let r = 160; r > 0; r -= 20) glowR.fillCircle(W - 80, H * 0.4, r);
-
     // Physics
     this.physics.world.gravity.y = 1300;
 
@@ -55,11 +47,9 @@ export default class GameScene extends Phaser.Scene {
 
     // Floor collider
     const floor = this.physics.add.staticGroup();
-    const floorBlock = floor.create(W / 2, H - 28, null);
-    floorBlock.setSize(W, 56);
-    floorBlock.setVisible(false);
-    floorBlock.refreshBody();
-    this.physics.add.collider(this.bimbly, floor);
+    const floorBlock = this.add.rectangle(W / 2, H - 28, W, 56, 0x000000, 0);
+    this.physics.add.existing(floorBlock, true);
+    this.physics.add.collider(this.bimbly, floorBlock);
 
     // Input
     this.cursors = this.input.keyboard.createCursorKeys();
@@ -79,6 +69,24 @@ export default class GameScene extends Phaser.Scene {
       fontFamily: '"Cinzel Decorative", serif',
       color: '#ffffff',
     }).setScrollFactor(0);
+
+    // Health regen
+    const diff = getDifficulty();
+    this.health = 100;
+    this.maxHealth = 100;
+
+    if (diff.regenRate > 0) {
+      this.time.addEvent({
+        delay: 3000,
+        callback: () => {
+          if (!this.isPaused && this.health < this.maxHealth) {
+            this.health = Math.min(this.maxHealth, this.health + diff.regenRate);
+            this.healthBar.width = (this.health / this.maxHealth) * 200;
+        }
+      },
+      loop: true
+  });
+}
 
     // Room label
     this.add.text(W / 2, 16, 'The Castle Kitchen', {

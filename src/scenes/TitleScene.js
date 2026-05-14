@@ -53,7 +53,7 @@ export default class TitleScene extends Phaser.Scene {
 
     // ENTER to start
     this.input.keyboard.once('keydown-ENTER', () => {
-      this.scene.start('LoadingScene');
+      this.scene.start('DifficultyScene');
   });
   }
 }
