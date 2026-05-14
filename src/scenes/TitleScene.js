@@ -18,7 +18,7 @@ export default class TitleScene extends Phaser.Scene {
     bg.setDisplaySize(W, H);
 
     // Title
-    this.add.text(W / 2, H * 0.30, 'Bimbly the Brave', {
+    this.add.text(W / 2, H * 0.5, 'Bimbly the Brave', {
       fontSize: '74px',
       fontFamily: '"Cinzel Decorative", serif',
       color: '#f5a800',
@@ -31,15 +31,6 @@ export default class TitleScene extends Phaser.Scene {
         blur: 0,
         fill: true
       }
-    }).setOrigin(0.5);
-
-    // Subtitle
-    this.add.text(W / 2, H * 0.50, 'Little Chef. Big Adventure!', {
-      fontSize: '26px',
-      fontFamily: '"Cinzel Decorative", serif',
-      color: '#f5a800',
-      stroke: '#1a0a00',
-      strokeThickness: 5,
     }).setOrigin(0.5);
 
     // Blinking prompt
@@ -60,16 +51,9 @@ export default class TitleScene extends Phaser.Scene {
       repeat: -1
     });
 
-    // Version tag
-    this.add.text(W - 12, H - 12, 'Conjured by Wizardwerks Games', {
-      fontSize: '12px',
-      fontFamily: '"Cinzel Decorative", serif',
-      color: '#ffffff',
-    }).setOrigin(1, 1);
-
     // ENTER to start
     this.input.keyboard.once('keydown-ENTER', () => {
-      this.scene.start('GameScene');
-    });
+      this.scene.start('LoadingScene');
+  });
   }
 }
