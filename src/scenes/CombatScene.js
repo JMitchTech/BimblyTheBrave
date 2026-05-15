@@ -189,7 +189,7 @@ export default class CombatScene extends Phaser.Scene {
     targets: sauce,
     x: W - 180,
     y: H - 160,
-    duration: 350,
+    duration: 500,
     ease: 'Linear',
     onComplete: () => {
       this.tweens.add({

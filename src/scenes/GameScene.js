@@ -21,13 +21,17 @@ export default class GameScene extends Phaser.Scene {
 
   init(data) {
     this.inCombat = false;
+    this.bonesLooted = false;
+    this.enemyDefeated = false;
+    this.inventoryBuilt = false;
+    this.inventoryOpen = false;
+    this.pendingLoot = null;
     if (data && data.playerHealth !== undefined) this.health = data.playerHealth;
     if (data && data.enemyDefeated) this.enemyDefeated = true;
     if (data && data.xp !== undefined) this.xp = data.xp;
     if (data && data.level !== undefined) this.level = data.level;
     if (data && data.loot) this.pendingLoot = data.loot;
 
-    // Load inventory from localStorage
     const saved = localStorage.getItem('bimbly_inventory');
     if (saved) this.inventory = JSON.parse(saved);
   }
@@ -44,16 +48,13 @@ export default class GameScene extends Phaser.Scene {
     const W = this.scale.width;
     const H = this.scale.height;
 
-    // Background
     this.add.rectangle(W / 2, H / 2, W, H, 0x1a1a2e);
     this.add.rectangle(W / 2, H * 0.35, W, H * 0.7, 0x2a2a3e);
 
-    // Brick lines horizontal
     for (let y = 60; y < H * 0.72; y += 40) {
       this.add.rectangle(W / 2, y, W, 2, 0x1a1a2e);
     }
 
-    // Brick lines vertical
     for (let row = 0; row < 8; row++) {
       const offset = row % 2 === 0 ? 0 : 60;
       for (let x = offset; x < W; x += 120) {
@@ -61,31 +62,26 @@ export default class GameScene extends Phaser.Scene {
       }
     }
 
-    // Floor
     this.add.rectangle(W / 2, H - 30, W, 60, 0x3a2a1a);
     this.add.rectangle(W / 2, H - 58, W, 4, 0x5a4a2a);
 
-    // Physics
     this.physics.world.gravity.y = 1200;
 
-    // Bimbly
     this.bimbly = this.physics.add.sprite(150, H - 120, 'bimbly1');
     this.bimbly.setScale(0.04);
     this.bimbly.setCollideWorldBounds(true);
+    this.physics.world.setBoundsCollision(true, false, true, true);
 
-    // Floor collider
     const floorBlock = this.add.rectangle(W / 2, H - 28, W, 56, 0x000000, 0);
     this.physics.add.existing(floorBlock, true);
     this.physics.add.collider(this.bimbly, floorBlock);
 
-    // Shadeghoul or bones
     if (!this.enemyDefeated) {
       this.spawnGhoul(W, H);
     } else {
       this.spawnBones(W, H);
     }
 
-    // Input
     this.cursors = this.input.keyboard.createCursorKeys();
     this.wasd = this.input.keyboard.addKeys({
       up: Phaser.Input.Keyboard.KeyCodes.W,
@@ -96,10 +92,8 @@ export default class GameScene extends Phaser.Scene {
     this.tKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.T);
     this.iKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.I);
 
-    // HUD
     this.buildHUD(W, H);
 
-    // Health regen
     const diff = getDifficulty();
     if (diff.regenRate > 0) {
       this.time.addEvent({
@@ -114,7 +108,6 @@ export default class GameScene extends Phaser.Scene {
       });
     }
 
-    // ESC pause
     this.input.keyboard.on('keydown-ESC', () => {
       if (this.inventoryOpen) {
         this.closeInventory();
@@ -124,8 +117,6 @@ export default class GameScene extends Phaser.Scene {
     });
 
     this.buildPauseMenu(W, H);
-
-    
   }
 
   spawnGhoul(W, H) {
@@ -189,8 +180,6 @@ export default class GameScene extends Phaser.Scene {
       yoyo: true,
       repeat: -1
     });
-
-    this.bonesLooted = false;
   }
 
   buildHUD(W, H) {
@@ -216,7 +205,7 @@ export default class GameScene extends Phaser.Scene {
     this.xpBar = this.add.rectangle(13, 38, 0, 6, 0x6666ff)
       .setScrollFactor(0).setDepth(5).setOrigin(0, 0.5);
 
-    this.levelText = this.add.text(220, 12, `Level ${this.level}`, {
+    this.levelText = this.add.text(220, 12, `LVL ${this.level}`, {
       fontSize: '12px',
       fontFamily: '"Cinzel Decorative", serif',
       color: '#f5a800',
@@ -575,7 +564,6 @@ export default class GameScene extends Phaser.Scene {
   }
 
   update() {
-    // Inventory toggle
     if (Phaser.Input.Keyboard.JustDown(this.iKey)) {
       this.inventoryOpen ? this.closeInventory() : this.openInventory();
       return;
@@ -588,7 +576,6 @@ export default class GameScene extends Phaser.Scene {
     const W = this.scale.width;
     const H = this.scale.height;
 
-    // Movement
     if (this.cursors.left.isDown || this.wasd.left.isDown) {
       this.bimbly.setVelocityX(-speed);
       this.bimbly.setFlipX(true);
@@ -599,13 +586,11 @@ export default class GameScene extends Phaser.Scene {
       this.bimbly.setVelocityX(0);
     }
 
-    // Jump
     if ((this.cursors.up.isDown || this.wasd.up.isDown) && onGround) {
       this.bimbly.setVelocityY(-620);
     }
 
-    // Exit right edge
-    if (this.enemyDefeated && this.bonesLooted && this.bimbly.x > W - 20) {
+    if (this.enemyDefeated && this.bonesLooted && this.bimbly.x > W - 40) {
       this.inCombat = true;
       this.cameras.main.fadeOut(400, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -617,12 +602,10 @@ export default class GameScene extends Phaser.Scene {
       });
     }
 
-    // Exit arrow visibility
     if (this.exitPrompt) {
       this.exitPrompt.setVisible(this.enemyDefeated && this.bonesLooted);
     }
 
-    // Ghoul proximity
     if (!this.enemyDefeated && this.shadeghoul) {
       const dist = Phaser.Math.Distance.Between(
         this.bimbly.x, this.bimbly.y,
@@ -646,7 +629,6 @@ export default class GameScene extends Phaser.Scene {
       }
     }
 
-    // Bones looting
     if (this.enemyDefeated && this.bones && !this.bonesLooted) {
       const dist = Phaser.Math.Distance.Between(
         this.bimbly.x, this.bimbly.y,
