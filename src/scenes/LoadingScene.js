@@ -6,6 +6,7 @@ export default class LoadingScene extends Phaser.Scene {
   }
 
   init() {
+    this.cameras.main.fadeIn(600, 0, 0, 0);
     const W = this.scale.width;
     const H = this.scale.height;
 
@@ -95,10 +96,13 @@ export default class LoadingScene extends Phaser.Scene {
     this.load.on('complete', () => {
       percentText.setText('100%');
       fillBar.width = barW;
-      this.time.delayedCall(600, () => {
-        this.scene.start('GameScene');
+      this.time.delayedCall(1200, () => {
+        this.cameras.main.fadeOut(800, 0, 0, 0);
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          this.scene.start('GameScene');
       });
     });
+  });
   }
 
   preload() {

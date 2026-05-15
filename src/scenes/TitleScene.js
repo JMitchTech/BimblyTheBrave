@@ -10,14 +10,13 @@ export default class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    this.cameras.main.fadeIn(600, 0, 0, 0);
     const W = this.scale.width;
     const H = this.scale.height;
 
-    // Background image stretched to fill
     const bg = this.add.image(W / 2, H / 2, 'background');
     bg.setDisplaySize(W, H);
 
-    // Title
     this.add.text(W / 2, H * 0.5, 'Bimbly the Brave', {
       fontSize: '74px',
       fontFamily: '"Cinzel Decorative", serif',
@@ -33,7 +32,6 @@ export default class TitleScene extends Phaser.Scene {
       }
     }).setOrigin(0.5);
 
-    // Blinking prompt
     const prompt = this.add.text(W / 2, H * 0.75, 'Press ENTER to Begin', {
       fontSize: '30px',
       fontFamily: '"Cinzel Decorative", serif',
@@ -51,9 +49,11 @@ export default class TitleScene extends Phaser.Scene {
       repeat: -1
     });
 
-    // ENTER to start
     this.input.keyboard.once('keydown-ENTER', () => {
-      this.scene.start('DifficultyScene');
-  });
+      this.cameras.main.fadeOut(600, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => {
+        this.scene.start('DifficultyScene');
+      });
+    });
   }
 }

@@ -6,6 +6,7 @@ export default class DifficultyScene extends Phaser.Scene {
   }
 
   create() {
+    this.cameras.main.fadeIn(600, 0, 0, 0);
     const W = this.scale.width;
     const H = this.scale.height;
 
@@ -107,7 +108,7 @@ export default class DifficultyScene extends Phaser.Scene {
       // On click — save difficulty and proceed
       border.on('pointerdown', () => {
         localStorage.setItem('bimbly_difficulty', diff.key);
-        this.cameras.main.fadeOut(400, 0, 0, 0);
+        this.cameras.main.fadeOut(600, 0, 0, 0);
         this.cameras.main.once('camerafadeoutcomplete', () => {
           this.scene.start('LoadingScene');
         });
