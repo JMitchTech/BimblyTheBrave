@@ -7,6 +7,7 @@ export default class TitleScene extends Phaser.Scene {
 
   preload() {
     this.load.image('background', '/assets/sprites/castle.png');
+    this.load.audio('titletheme', '/assets/audio/titletheme.mp3');
   }
 
   create() {
@@ -48,6 +49,12 @@ export default class TitleScene extends Phaser.Scene {
       yoyo: true,
       repeat: -1
     });
+
+    // Only start if not already playing
+    if (!this.sound.get('titletheme')) {
+      this.titleMusic = this.sound.add('titletheme', { loop: true, volume: 0.6 });
+      this.titleMusic.play();
+    }
 
     this.input.keyboard.once('keydown-ENTER', () => {
       this.cameras.main.fadeOut(600, 0, 0, 0);

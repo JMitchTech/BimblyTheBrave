@@ -99,5 +99,7 @@ export default class LoadingScene extends Phaser.Scene {
     this.load.image('shadowball', '/assets/sprites/shadowball.png');
     this.load.image('pasta', '/assets/sprites/pasta.png');
     this.load.image('background', '/assets/sprites/castle.png');
+    this.load.audio('ambient', '/assets/audio/ambient.mp3');
+    this.load.audio('battle', '/assets/audio/battle.mp3');
   }
 }

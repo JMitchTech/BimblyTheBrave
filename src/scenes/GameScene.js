@@ -41,15 +41,15 @@ export default class GameScene extends Phaser.Scene {
   }
 
   preload() {
-  this.load.image('bimbly1', '/assets/sprites/bimbly1.png');
-  this.load.image('bimblymoving1', '/assets/sprites/bimblymoving1.png');
-  this.load.image('bimblymoving2', '/assets/sprites/bimblymoving2.png');
-  this.load.image('bimblymoving3', '/assets/sprites/bimblymoving3.png');
-  this.load.image('shadeghoul', '/assets/sprites/shadeghoul.png');
-  this.load.image('bones', '/assets/sprites/bones.png');
-  this.load.image('burst', '/assets/sprites/burst.png');
-  this.load.image('kitchenscene', '/assets/sprites/kitchenscene.png');
-}
+    this.load.image('bimbly1', '/assets/sprites/bimbly1.png');
+    this.load.image('bimblymoving1', '/assets/sprites/bimblymoving1.png');
+    this.load.image('bimblymoving2', '/assets/sprites/bimblymoving2.png');
+    this.load.image('bimblymoving3', '/assets/sprites/bimblymoving3.png');
+    this.load.image('shadeghoul', '/assets/sprites/shadeghoul.png');
+    this.load.image('bones', '/assets/sprites/bones.png');
+    this.load.image('burst', '/assets/sprites/burst.png');
+    this.load.image('kitchenscene', '/assets/sprites/kitchenscene.png');
+  }
 
   create() {
     this.cameras.main.fadeIn(600, 0, 0, 0);
@@ -74,7 +74,7 @@ export default class GameScene extends Phaser.Scene {
     this.physics.add.existing(floorBlock, true);
     this.physics.add.collider(this.bimbly, floorBlock);
 
-    // Spawn ghoul or bones depending on state
+    // Spawn ghoul or bones
     if (!this.enemyDefeated) {
       this.spawnGhoul(W, H);
     } else {
@@ -92,27 +92,42 @@ export default class GameScene extends Phaser.Scene {
     this.tKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.T);
     this.iKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.I);
 
-    // Walk animation cycling
-this.walkFrame = 1;
-this.walkTimer = this.time.addEvent({
-  delay: 120,
-  callback: () => {
-    if (this.isPaused || this.inCombat) return;
-    const moving = this.cursors.left.isDown || this.cursors.right.isDown ||
-                   this.wasd.left.isDown || this.wasd.right.isDown;
-    if (moving) {
-      this.walkFrame = (this.walkFrame % 3) + 1;
-      this.bimbly.setTexture(`bimblymoving${this.walkFrame}`);
-    } else {
-      this.bimbly.setTexture('bimbly1');
-      this.walkFrame = 1;
-    }
-  },
-  loop: true
-});
+    // Walk animation
+    this.walkFrame = 1;
+    this.time.addEvent({
+      delay: 120,
+      callback: () => {
+        if (this.isPaused || this.inCombat) return;
+        const moving = this.cursors.left.isDown || this.cursors.right.isDown ||
+                       this.wasd.left.isDown || this.wasd.right.isDown;
+        if (moving) {
+          this.walkFrame = (this.walkFrame % 3) + 1;
+          this.bimbly.setTexture(`bimblymoving${this.walkFrame}`);
+        } else {
+          this.bimbly.setTexture('bimbly1');
+          this.walkFrame = 1;
+        }
+      },
+      loop: true
+    });
 
     // HUD
     this.buildHUD(W, H);
+
+    // Fade out title theme if still playing
+    const titleTheme = this.sound.get('titletheme');
+    if (titleTheme && titleTheme.isPlaying) {
+      this.tweens.add({
+        targets: titleTheme,
+        volume: 0,
+        duration: 1000,
+        onComplete: () => titleTheme.stop()
+  });
+}
+
+    // Ambient music
+    this.ambientMusic = this.sound.add('ambient', { loop: true, volume: 0.5 });
+    this.ambientMusic.play();
 
     // Health regen
     const diff = getDifficulty();
@@ -165,19 +180,20 @@ this.walkTimer = this.time.addEvent({
 
   triggerGhoulEntrance(W, H) {
     this.ghoulTriggered = true;
-
-    // Freeze Bimbly
     this.bimbly.setVelocityX(0);
     this.inCombat = true;
 
+    // Stop ambient, start battle music
+    if (this.ambientMusic) this.ambientMusic.stop();
+    this.battleMusic = this.sound.add('battle', { loop: true, volume: 0.6 });
+    this.battleMusic.play();
+
     this.time.delayedCall(600, () => {
-      // Spawn ghoul off right edge
       this.shadeghoul = this.physics.add.sprite(W + 100, H - 120, 'shadeghoul');
       this.shadeghoul.setScale(0.033);
       this.shadeghoul.body.setAllowGravity(false);
       this.shadeghoul.setCollideWorldBounds(false);
 
-      // Name tag starts invisible
       this.ghoulLabel = this.add.text(W + 100, H - 200, 'Shadeghoul', {
         fontSize: '16px',
         fontFamily: '"Cinzel Decorative", serif',
@@ -186,14 +202,12 @@ this.walkTimer = this.time.addEvent({
         strokeThickness: 4,
       }).setOrigin(0.5).setAlpha(0);
 
-      // Float in from right
       this.tweens.add({
         targets: [this.shadeghoul, this.ghoulLabel],
         x: W - 160,
         duration: 2500,
         ease: 'Sine.easeOut',
         onComplete: () => {
-          // Hover animation
           this.tweens.add({
             targets: this.shadeghoul,
             y: this.shadeghoul.y - 10,
@@ -203,14 +217,12 @@ this.walkTimer = this.time.addEvent({
             repeat: -1
           });
 
-          // Fade in name tag
           this.tweens.add({
             targets: this.ghoulLabel,
             alpha: 1,
             duration: 400,
           });
 
-          // Unlock Bimbly
           this.ghoulArrived = true;
           this.inCombat = false;
           this.combatPrompt.setVisible(true);
@@ -344,6 +356,7 @@ this.walkTimer = this.time.addEvent({
 
     makeButton(H / 2 - 30, 'Save Game', () => this.saveGame());
     makeButton(H / 2 + 30, 'Return to Title', () => {
+      if (this.ambientMusic) this.ambientMusic.stop();
       this.resumeGame();
       this.scene.start('TitleScene');
     });
@@ -491,7 +504,6 @@ this.walkTimer = this.time.addEvent({
 
     const W = this.scale.width;
     const H = this.scale.height;
-
     this.inventoryGroup = [];
 
     const overlay = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.5).setDepth(30);
@@ -530,7 +542,6 @@ this.walkTimer = this.time.addEvent({
         const rowBorder = this.add.rectangle(220, y, 364, 38, 0x3a2a0a).setDepth(31);
         const row = this.add.rectangle(220, y, 360, 34, 0x2a1a05)
           .setDepth(31).setInteractive({ useHandCursor: true });
-
         const itemText = this.add.text(50, y, `${item.icon}  ${item.type}`, {
           fontSize: '13px',
           fontFamily: '"Cinzel Decorative", serif',
@@ -538,7 +549,6 @@ this.walkTimer = this.time.addEvent({
           stroke: '#000000',
           strokeThickness: 2,
         }).setOrigin(0, 0.5).setDepth(32);
-
         const amtText = this.add.text(370, y, `x${item.amount}`, {
           fontSize: '13px',
           fontFamily: '"Cinzel Decorative", serif',
@@ -654,6 +664,7 @@ this.walkTimer = this.time.addEvent({
     // Exit right edge
     if (this.enemyDefeated && this.bonesLooted && this.bimbly.x > W - 40) {
       this.inCombat = true;
+      if (this.ambientMusic) this.ambientMusic.stop();
       this.cameras.main.fadeOut(400, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.start('Room2Scene', {
@@ -678,6 +689,7 @@ this.walkTimer = this.time.addEvent({
       if (this.ghoulArrived && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
         this.inCombat = true;
         this.combatPrompt.setVisible(false);
+        if (this.ambientMusic) this.ambientMusic.stop();
         this.cameras.main.fadeOut(400, 0, 0, 0);
         this.cameras.main.once('camerafadeoutcomplete', () => {
           this.scene.start('CombatScene', {

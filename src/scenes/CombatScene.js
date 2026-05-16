@@ -53,15 +53,14 @@ export default class CombatScene extends Phaser.Scene {
     glowR.fillStyle(0xff8800, 0.05);
     for (let r = 160; r > 0; r -= 20) glowR.fillCircle(W - 60, H * 0.5, r);
 
-    // Bimbly — left side
+    // Bimbly
     this.bimblySprite = this.add.image(200, H - 130, 'bimbly1');
     this.bimblySprite.setScale(0.07);
 
-    // Shadeghoul — right side
+    // Shadeghoul
     this.ghoulSprite = this.add.image(W - 150, H - 130, 'shadeghoul');
     this.ghoulSprite.setScale(0.06);
 
-    // Hover
     this.tweens.add({
       targets: this.ghoulSprite,
       y: this.ghoulSprite.y - 10,
@@ -71,7 +70,7 @@ export default class CombatScene extends Phaser.Scene {
       repeat: -1
     });
 
-    // Health bars
+    // Player health bar
     this.add.text(55, 30, 'Bimbly', {
       fontSize: '20px',
       fontFamily: '"Cinzel Decorative", serif',
@@ -83,6 +82,7 @@ export default class CombatScene extends Phaser.Scene {
     this.add.rectangle(160, 26, 200, 12, 0x8b0000);
     this.playerHPBar = this.add.rectangle(61, 26, 200, 12, 0x00cc44).setOrigin(0, 0.5);
 
+    // Enemy health bar
     this.add.text(W - 55, 30, 'Shadeghoul', {
       fontSize: '20px',
       fontFamily: '"Cinzel Decorative", serif',
@@ -114,20 +114,28 @@ export default class CombatScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // Key hints
-    this.add.text(W / 2, H * 0.93, '[1] Attack    [2] Defend', {
-      fontSize: '16px',
+    this.add.text(W / 2, H * 0.93, '[1] Attack    [2] Defend    [H] Health Potion', {
+      fontSize: '14px',
       fontFamily: '"Cinzel Decorative", serif',
       color: '#888888',
       stroke: '#000000',
       strokeThickness: 3,
     }).setOrigin(0.5);
 
-    // Keyboard input
+    // Input
     this.key1 = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
     this.key2 = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TWO);
     this.keyH = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.H);
 
-    this.cameras.main.fadeIn(400, 0, 0, 0);
+    // Only start battle music if not already playing from GameScene
+    if (!this.sound.get('battle') || !this.sound.get('battle').isPlaying) {
+      this.battleMusic = this.sound.add('battle', { loop: true, volume: 0.6 });
+      this.battleMusic.play();
+    } else {
+      this.battleMusic = this.sound.get('battle');
+  }
+
+    this.cameras.main.fadeIn(600, 0, 0, 0);
   }
 
   setLog(msg, color = '#cccccc') {
@@ -141,24 +149,21 @@ export default class CombatScene extends Phaser.Scene {
   }
 
   update() {
-  if (this.busy || !this.playerTurn) return;
-  if (Phaser.Input.Keyboard.JustDown(this.key1)) this.playerAttack();
-  else if (Phaser.Input.Keyboard.JustDown(this.key2)) this.playerDefend();
-  else if (Phaser.Input.Keyboard.JustDown(this.keyH)) this.useHealthPotion();
-}
+    if (this.busy || !this.playerTurn) return;
+    if (Phaser.Input.Keyboard.JustDown(this.key1)) this.playerAttack();
+    else if (Phaser.Input.Keyboard.JustDown(this.key2)) this.playerDefend();
+    else if (Phaser.Input.Keyboard.JustDown(this.keyH)) this.useHealthPotion();
+  }
 
   playerAttack() {
     this.busy = true;
     this.playerTurn = false;
     this.turnText.setText('Attacking...');
 
-    // Swing animation
     this.bimblySprite.setTexture('bimbly1');
     this.time.delayedCall(150, () => this.bimblySprite.setTexture('bimbly2'));
     this.time.delayedCall(200, () => this.bimblySprite.setTexture('bimbly3'));
     this.time.delayedCall(250, () => this.bimblySprite.setTexture('bimbly1'));
-
-    // Launch pasta sauce projectile
     this.time.delayedCall(200, () => this.launchSauce());
 
     this.time.delayedCall(300, () => {
@@ -179,31 +184,31 @@ export default class CombatScene extends Phaser.Scene {
   }
 
   launchSauce() {
-  const W = this.scale.width;
-  const H = this.scale.height;
+    const W = this.scale.width;
+    const H = this.scale.height;
 
-  const sauce = this.add.image(240, H - 145, 'pasta');
-  sauce.setScale(0.04);
+    const sauce = this.add.image(240, H - 145, 'pasta');
+    sauce.setScale(0.04);
 
-  this.tweens.add({
-    targets: sauce,
-    x: W - 180,
-    y: H - 160,
-    duration: 500,
-    ease: 'Linear',
-    onComplete: () => {
-      this.tweens.add({
-        targets: sauce,
-        scaleX: 0.15,
-        scaleY: 0.15,
-        alpha: 0,
-        duration: 250,
-        ease: 'Power2',
-        onComplete: () => sauce.destroy()
-      });
-    }
-  });
-}
+    this.tweens.add({
+      targets: sauce,
+      x: W - 180,
+      y: H - 160,
+      duration: 500,
+      ease: 'Linear',
+      onComplete: () => {
+        this.tweens.add({
+          targets: sauce,
+          scaleX: 0.15,
+          scaleY: 0.15,
+          alpha: 0,
+          duration: 250,
+          ease: 'Power2',
+          onComplete: () => sauce.destroy()
+        });
+      }
+    });
+  }
 
   playerDefend() {
     this.busy = true;
@@ -211,6 +216,31 @@ export default class CombatScene extends Phaser.Scene {
     this.defending = true;
     this.setLog('Bimbly raises his pan shield! Damage reduced by 20%.', '#4488ff');
     this.turnText.setText('Defending...');
+    this.time.delayedCall(800, () => this.enemyTurn());
+  }
+
+  useHealthPotion() {
+    const inventory = JSON.parse(localStorage.getItem('bimbly_inventory') || '[]');
+    const potionIndex = inventory.findIndex(i => i.type === 'Health Potion');
+
+    if (potionIndex === -1) {
+      this.setLog('No health potions in your bag!', '#ff4444');
+      return;
+    }
+
+    this.busy = true;
+    this.playerTurn = false;
+
+    inventory[potionIndex].amount -= 1;
+    if (inventory[potionIndex].amount <= 0) inventory.splice(potionIndex, 1);
+    localStorage.setItem('bimbly_inventory', JSON.stringify(inventory));
+
+    const heal = 30;
+    this.playerHealth = Math.min(this.playerMaxHealth, this.playerHealth + heal);
+    this.updateBars();
+    this.setLog(`Bimbly drinks a health potion and recovers ${heal} HP!`, '#00cc44');
+    this.turnText.setText('Used Item...');
+
     this.time.delayedCall(800, () => this.enemyTurn());
   }
 
@@ -229,6 +259,7 @@ export default class CombatScene extends Phaser.Scene {
       ease: 'Linear',
       onComplete: () => {
         ball.destroy();
+
         const baseDmg = Phaser.Math.Between(10, 18);
         let dmg = Math.floor(baseDmg * this.enemyDamageMult);
         if (this.defending) {
@@ -249,43 +280,17 @@ export default class CombatScene extends Phaser.Scene {
           this.time.delayedCall(800, () => {
             this.playerTurn = true;
             this.busy = false;
-            this.turnText.setText('Your Turn — [1] Attack  [2] Defend');
+            this.turnText.setText('Your Turn — [1] Attack  [2] Defend  [H] Potion');
           });
         }
       }
     });
   }
 
-  useHealthPotion() {
-  const inventory = JSON.parse(localStorage.getItem('bimbly_inventory') || '[]');
-  const potionIndex = inventory.findIndex(i => i.type === 'Health Potion');
-
-  if (potionIndex === -1) {
-    this.setLog('No health potions in your bag!', '#ff4444');
-    return;
-  }
-
-  this.busy = true;
-  this.playerTurn = false;
-
-  // Remove one potion from inventory
-  inventory[potionIndex].amount -= 1;
-  if (inventory[potionIndex].amount <= 0) inventory.splice(potionIndex, 1);
-  localStorage.setItem('bimbly_inventory', JSON.stringify(inventory));
-
-  const heal = 30;
-  this.playerHealth = Math.min(this.playerMaxHealth, this.playerHealth + heal);
-  this.updateBars();
-  this.setLog(`Bimbly drinks a health potion and recovers ${heal} HP!`, '#00cc44');
-  this.turnText.setText('Used Item...');
-
-  this.time.delayedCall(800, () => this.enemyTurn());
-}
-
   endCombat(playerWon) {
-    // Lock input immediately
     this.busy = true;
     this.playerTurn = false;
+    this.battleMusic.stop();
 
     if (playerWon) {
       const xpGain = 10;
@@ -296,13 +301,11 @@ export default class CombatScene extends Phaser.Scene {
       const W = this.scale.width;
       const H = this.scale.height;
 
-      // Hide ghoul immediately, then show burst
       this.ghoulSprite.setVisible(false);
 
       const burst = this.add.image(W - 150, H - 130, 'burst');
       burst.setScale(0.12);
 
-      // Slower burst — spin and shrink over 1.4s
       this.tweens.add({
         targets: burst,
         angle: 720,
@@ -312,9 +315,7 @@ export default class CombatScene extends Phaser.Scene {
         ease: 'Power2',
         onComplete: () => {
           burst.destroy();
-          // Generate loot
           this.loot = this.generateLoot();
-          // Wait a beat then fade to GameScene
           this.time.delayedCall(400, () => {
             this.cameras.main.fadeOut(400, 0, 0, 0);
             this.cameras.main.once('camerafadeoutcomplete', () => {
