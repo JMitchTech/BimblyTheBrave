@@ -17,6 +17,8 @@ export default class GameScene extends Phaser.Scene {
     this.inventoryBuilt = false;
     this.bonesLooted = false;
     this.pendingLoot = null;
+    this.ghoulTriggered = false;
+    this.ghoulArrived = false;
   }
 
   init(data) {
@@ -26,6 +28,8 @@ export default class GameScene extends Phaser.Scene {
     this.inventoryBuilt = false;
     this.inventoryOpen = false;
     this.pendingLoot = null;
+    this.ghoulTriggered = false;
+    this.ghoulArrived = false;
     if (data && data.playerHealth !== undefined) this.health = data.playerHealth;
     if (data && data.enemyDefeated) this.enemyDefeated = true;
     if (data && data.xp !== undefined) this.xp = data.xp;
@@ -37,51 +41,47 @@ export default class GameScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image('bimbly1', '/assets/sprites/bimbly1.png');
-    this.load.image('shadeghoul', '/assets/sprites/shadeghoul.png');
-    this.load.image('bones', '/assets/sprites/bones.png');
-    this.load.image('burst', '/assets/sprites/burst.png');
-  }
+  this.load.image('bimbly1', '/assets/sprites/bimbly1.png');
+  this.load.image('bimblymoving1', '/assets/sprites/bimblymoving1.png');
+  this.load.image('bimblymoving2', '/assets/sprites/bimblymoving2.png');
+  this.load.image('bimblymoving3', '/assets/sprites/bimblymoving3.png');
+  this.load.image('shadeghoul', '/assets/sprites/shadeghoul.png');
+  this.load.image('bones', '/assets/sprites/bones.png');
+  this.load.image('burst', '/assets/sprites/burst.png');
+  this.load.image('kitchenscene', '/assets/sprites/kitchenscene.png');
+}
 
   create() {
     this.cameras.main.fadeIn(600, 0, 0, 0);
     const W = this.scale.width;
     const H = this.scale.height;
 
-    this.add.rectangle(W / 2, H / 2, W, H, 0x1a1a2e);
-    this.add.rectangle(W / 2, H * 0.35, W, H * 0.7, 0x2a2a3e);
+    // Background
+    const bg = this.add.image(W / 2, H / 2, 'kitchenscene');
+    bg.setDisplaySize(W, H);
 
-    for (let y = 60; y < H * 0.72; y += 40) {
-      this.add.rectangle(W / 2, y, W, 2, 0x1a1a2e);
-    }
+    // Physics
+    this.physics.world.gravity.y = 1650;
+    this.physics.world.setBoundsCollision(true, false, true, true);
 
-    for (let row = 0; row < 8; row++) {
-      const offset = row % 2 === 0 ? 0 : 60;
-      for (let x = offset; x < W; x += 120) {
-        this.add.rectangle(x, 60 + row * 40, 2, 38, 0x1a1a2e);
-      }
-    }
-
-    this.add.rectangle(W / 2, H - 30, W, 60, 0x3a2a1a);
-    this.add.rectangle(W / 2, H - 58, W, 4, 0x5a4a2a);
-
-    this.physics.world.gravity.y = 1200;
-
+    // Bimbly
     this.bimbly = this.physics.add.sprite(150, H - 120, 'bimbly1');
     this.bimbly.setScale(0.04);
     this.bimbly.setCollideWorldBounds(true);
-    this.physics.world.setBoundsCollision(true, false, true, true);
 
+    // Floor collider
     const floorBlock = this.add.rectangle(W / 2, H - 28, W, 56, 0x000000, 0);
     this.physics.add.existing(floorBlock, true);
     this.physics.add.collider(this.bimbly, floorBlock);
 
+    // Spawn ghoul or bones depending on state
     if (!this.enemyDefeated) {
       this.spawnGhoul(W, H);
     } else {
       this.spawnBones(W, H);
     }
 
+    // Input
     this.cursors = this.input.keyboard.createCursorKeys();
     this.wasd = this.input.keyboard.addKeys({
       up: Phaser.Input.Keyboard.KeyCodes.W,
@@ -92,8 +92,29 @@ export default class GameScene extends Phaser.Scene {
     this.tKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.T);
     this.iKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.I);
 
+    // Walk animation cycling
+this.walkFrame = 1;
+this.walkTimer = this.time.addEvent({
+  delay: 120,
+  callback: () => {
+    if (this.isPaused || this.inCombat) return;
+    const moving = this.cursors.left.isDown || this.cursors.right.isDown ||
+                   this.wasd.left.isDown || this.wasd.right.isDown;
+    if (moving) {
+      this.walkFrame = (this.walkFrame % 3) + 1;
+      this.bimbly.setTexture(`bimblymoving${this.walkFrame}`);
+    } else {
+      this.bimbly.setTexture('bimbly1');
+      this.walkFrame = 1;
+    }
+  },
+  loop: true
+});
+
+    // HUD
     this.buildHUD(W, H);
 
+    // Health regen
     const diff = getDifficulty();
     if (diff.regenRate > 0) {
       this.time.addEvent({
@@ -108,6 +129,7 @@ export default class GameScene extends Phaser.Scene {
       });
     }
 
+    // ESC key
     this.input.keyboard.on('keydown-ESC', () => {
       if (this.inventoryOpen) {
         this.closeInventory();
@@ -120,27 +142,8 @@ export default class GameScene extends Phaser.Scene {
   }
 
   spawnGhoul(W, H) {
-    this.shadeghoul = this.physics.add.sprite(W - 160, H - 120, 'shadeghoul');
-    this.shadeghoul.setScale(0.033);
-    this.shadeghoul.body.setAllowGravity(false);
-    this.shadeghoul.setCollideWorldBounds(true);
-
-    this.tweens.add({
-      targets: this.shadeghoul,
-      y: this.shadeghoul.y - 10,
-      duration: 1200,
-      ease: 'Sine.easeInOut',
-      yoyo: true,
-      repeat: -1
-    });
-
-    this.ghoulLabel = this.add.text(W - 160, H - 200, 'Shadeghoul', {
-      fontSize: '16px',
-      fontFamily: '"Cinzel Decorative", serif',
-      color: '#ff2222',
-      stroke: '#000000',
-      strokeThickness: 4,
-    }).setOrigin(0.5);
+    this.ghoulTriggered = false;
+    this.ghoulArrived = false;
 
     this.combatPrompt = this.add.text(W / 2, H * 0.82, 'Press SPACE to fight!', {
       fontSize: '16px',
@@ -157,6 +160,62 @@ export default class GameScene extends Phaser.Scene {
       ease: 'Linear',
       yoyo: true,
       repeat: -1
+    });
+  }
+
+  triggerGhoulEntrance(W, H) {
+    this.ghoulTriggered = true;
+
+    // Freeze Bimbly
+    this.bimbly.setVelocityX(0);
+    this.inCombat = true;
+
+    this.time.delayedCall(600, () => {
+      // Spawn ghoul off right edge
+      this.shadeghoul = this.physics.add.sprite(W + 100, H - 120, 'shadeghoul');
+      this.shadeghoul.setScale(0.033);
+      this.shadeghoul.body.setAllowGravity(false);
+      this.shadeghoul.setCollideWorldBounds(false);
+
+      // Name tag starts invisible
+      this.ghoulLabel = this.add.text(W + 100, H - 200, 'Shadeghoul', {
+        fontSize: '16px',
+        fontFamily: '"Cinzel Decorative", serif',
+        color: '#ff2222',
+        stroke: '#000000',
+        strokeThickness: 4,
+      }).setOrigin(0.5).setAlpha(0);
+
+      // Float in from right
+      this.tweens.add({
+        targets: [this.shadeghoul, this.ghoulLabel],
+        x: W - 160,
+        duration: 2500,
+        ease: 'Sine.easeOut',
+        onComplete: () => {
+          // Hover animation
+          this.tweens.add({
+            targets: this.shadeghoul,
+            y: this.shadeghoul.y - 10,
+            duration: 1200,
+            ease: 'Sine.easeInOut',
+            yoyo: true,
+            repeat: -1
+          });
+
+          // Fade in name tag
+          this.tweens.add({
+            targets: this.ghoulLabel,
+            alpha: 1,
+            duration: 400,
+          });
+
+          // Unlock Bimbly
+          this.ghoulArrived = true;
+          this.inCombat = false;
+          this.combatPrompt.setVisible(true);
+        }
+      });
     });
   }
 
@@ -576,6 +635,7 @@ export default class GameScene extends Phaser.Scene {
     const W = this.scale.width;
     const H = this.scale.height;
 
+    // Movement
     if (this.cursors.left.isDown || this.wasd.left.isDown) {
       this.bimbly.setVelocityX(-speed);
       this.bimbly.setFlipX(true);
@@ -586,10 +646,12 @@ export default class GameScene extends Phaser.Scene {
       this.bimbly.setVelocityX(0);
     }
 
+    // Jump
     if ((this.cursors.up.isDown || this.wasd.up.isDown) && onGround) {
-      this.bimbly.setVelocityY(-620);
+      this.bimbly.setVelocityY(-660);
     }
 
+    // Exit right edge
     if (this.enemyDefeated && this.bonesLooted && this.bimbly.x > W - 40) {
       this.inCombat = true;
       this.cameras.main.fadeOut(400, 0, 0, 0);
@@ -602,20 +664,20 @@ export default class GameScene extends Phaser.Scene {
       });
     }
 
+    // Exit arrow visibility
     if (this.exitPrompt) {
       this.exitPrompt.setVisible(this.enemyDefeated && this.bonesLooted);
     }
 
-    if (!this.enemyDefeated && this.shadeghoul) {
-      const dist = Phaser.Math.Distance.Between(
-        this.bimbly.x, this.bimbly.y,
-        this.shadeghoul.x, this.shadeghoul.y
-      );
-      const near = dist < 160;
-      this.combatPrompt.setVisible(near);
+    // Ghoul encounter
+    if (!this.enemyDefeated) {
+      if (!this.ghoulTriggered && this.bimbly.x > W / 2) {
+        this.triggerGhoulEntrance(W, H);
+      }
 
-      if (near && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+      if (this.ghoulArrived && Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
         this.inCombat = true;
+        this.combatPrompt.setVisible(false);
         this.cameras.main.fadeOut(400, 0, 0, 0);
         this.cameras.main.once('camerafadeoutcomplete', () => {
           this.scene.start('CombatScene', {
@@ -629,6 +691,7 @@ export default class GameScene extends Phaser.Scene {
       }
     }
 
+    // Bones looting
     if (this.enemyDefeated && this.bones && !this.bonesLooted) {
       const dist = Phaser.Math.Distance.Between(
         this.bimbly.x, this.bimbly.y,

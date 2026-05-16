@@ -55,11 +55,11 @@ export default class CombatScene extends Phaser.Scene {
 
     // Bimbly — left side
     this.bimblySprite = this.add.image(200, H - 130, 'bimbly1');
-    this.bimblySprite.setScale(0.09);
+    this.bimblySprite.setScale(0.07);
 
     // Shadeghoul — right side
     this.ghoulSprite = this.add.image(W - 150, H - 130, 'shadeghoul');
-    this.ghoulSprite.setScale(0.07);
+    this.ghoulSprite.setScale(0.06);
 
     // Hover
     this.tweens.add({
@@ -168,7 +168,7 @@ export default class CombatScene extends Phaser.Scene {
 
       this.ghoulSprite.setTint(0xff0000);
       this.time.delayedCall(200, () => this.ghoulSprite.clearTint());
-      this.setLog(`Bimbly flings pasta sauce for ${dmg} damage!`, '#f5a800');
+      this.setLog(`Bimbly flings a spicy meatball for ${dmg} damage!`, '#f5a800');
 
       if (this.enemyHealth <= 0) {
         this.time.delayedCall(600, () => this.endCombat(true));

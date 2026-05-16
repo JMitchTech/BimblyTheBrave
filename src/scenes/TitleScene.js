@@ -32,8 +32,8 @@ export default class TitleScene extends Phaser.Scene {
       }
     }).setOrigin(0.5);
 
-    const prompt = this.add.text(W / 2, H * 0.75, 'Press ENTER to Begin', {
-      fontSize: '30px',
+    const prompt = this.add.text(W / 2, H * 0.8, 'Press ENTER to Begin', {
+      fontSize: '20px',
       fontFamily: '"Cinzel Decorative", serif',
       color: '#ffffff',
       stroke: '#000000',
