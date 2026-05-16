@@ -51,10 +51,9 @@ export default class TitleScene extends Phaser.Scene {
     });
 
     // Only start if not already playing
-    if (!this.sound.get('titletheme')) {
-      this.titleMusic = this.sound.add('titletheme', { loop: true, volume: 0.6 });
-      this.titleMusic.play();
-    }
+    this.sound.stopAll();
+    this.titleMusic = this.sound.add('titletheme', { loop: true, volume: 0.6 });
+    this.titleMusic.play();
 
     this.input.keyboard.once('keydown-ENTER', () => {
       this.cameras.main.fadeOut(600, 0, 0, 0);

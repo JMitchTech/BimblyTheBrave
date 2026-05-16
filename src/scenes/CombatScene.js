@@ -115,9 +115,9 @@ export default class CombatScene extends Phaser.Scene {
 
     // Key hints
     this.add.text(W / 2, H * 0.93, '[1] Attack    [2] Defend    [H] Health Potion', {
-      fontSize: '14px',
-      fontFamily: '"Cinzel Decorative", serif',
-      color: '#888888',
+      fontSize: '18px',
+      fontFamily: '"Cinzel", serif',
+      color: '#ffffff',
       stroke: '#000000',
       strokeThickness: 3,
     }).setOrigin(0.5);
