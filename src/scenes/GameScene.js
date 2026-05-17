@@ -59,6 +59,7 @@ export default class GameScene extends Phaser.Scene {
     // Background
     const bg = this.add.image(W / 2, H / 2, 'kitchenscene');
     bg.setDisplaySize(W, H);
+    this.addFireGlows();
 
     // Physics
     this.physics.world.gravity.y = 1650;
@@ -252,6 +253,51 @@ export default class GameScene extends Phaser.Scene {
       repeat: -1
     });
   }
+
+  addFireGlows() {
+  const glowPoints = [
+    // Chandelier — 5 individual candles
+    { x: 320, y: 85,  color: 0xffcc44, w: 40, h: 30 },
+    { x: 340, y: 66,  color: 0xffcc44, w: 40, h: 30 },
+    { x: 420, y: 63,  color: 0xffcc44, w: 40, h: 30 },
+    { x: 480, y: 62,  color: 0xffcc44, w: 40, h: 30 },
+    { x: 500, y: 79,  color: 0xffcc44, w: 40, h: 30 },
+    // Stove fire
+    { x: 480, y: 360, color: 0xff6600, w: 180, h: 100 },
+  ];
+
+  glowPoints.forEach(glow => {
+    const g = this.add.graphics();
+    g.setDepth(2);
+    g.setBlendMode(Phaser.BlendModes.ADD);
+
+    const drawGlow = (alpha) => {
+      g.clear();
+      const steps = 5;
+      for (let i = steps; i >= 1; i--) {
+        const scaleX = glow.w * (i / steps);
+        const scaleY = glow.h * (i / steps);
+        const a = alpha * (1.2 - i / steps);
+        g.fillStyle(glow.color, Math.min(a, 0.15));
+        g.fillEllipse(glow.x, glow.y, scaleX, scaleY);
+      }
+    };
+
+    drawGlow(0.12);
+
+    const baseAlpha = { val: 0.12 };
+    this.tweens.add({
+      targets: baseAlpha,
+      val: 0.06,
+      duration: Phaser.Math.Between(300, 600),
+      ease: 'Sine.easeInOut',
+      yoyo: true,
+      repeat: -1,
+      delay: Phaser.Math.Between(0, 500),
+      onUpdate: () => drawGlow(baseAlpha.val)
+    });
+  });
+}
 
   buildHUD(W, H) {
     this.add.text(12, 12, 'HP', {
